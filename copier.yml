@@ -52,6 +52,10 @@ _skip_if_exists:
   # Pages métier du projet (équivalent frontend de app/domain/routers.py) :
   # App.tsx reste châssis et se contente de l'importer.
   - "frontend/src/domain/routes.tsx"
+  # Dépendances métier du projet (Python et paquets système), lues par le
+  # Dockerfile du châssis : créées vides au scaffold, jamais réécrites.
+  - "requirements.domain.txt"
+  - "apt.domain.txt"
 
 # Le TemplateExtensionLoader permet de référencer une extension par chemin
 # relatif au template (extensions/context.py) plutôt qu'un module installé.

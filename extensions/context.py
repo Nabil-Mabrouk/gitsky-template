@@ -33,6 +33,10 @@ MODULE_FLAGS: tuple[str, ...] = (
 # par projet, ajustable via `project.workers`, plus dérivée d'un palier.
 DEFAULT_WORKERS = 2
 
+# Plafond mémoire par défaut du conteneur worker (Chap 21) : ~1/6 de la RAM du
+# VPS de la flotte (5,8 Go). Réglable par projet via `project.worker_memory`.
+DEFAULT_WORKER_MEMORY = "1g"
+
 # Types config.yaml -> expression de colonne SQLAlchemy.
 _SA_TYPES: dict[str, str] = {
     "str": "String",
@@ -111,6 +115,22 @@ class ModuleResolver(ContextHook):
             project.get("domain") or f"{project_name}.mystudio.com"
         )
         context["gunicorn_workers"] = project.get("workers", DEFAULT_WORKERS)
+
+        # Stockage de fichiers (demande wavora C1, 2026-11-29) : volume nommé
+        # `app_data` monté sur /data (GITSKY_DATA_DIR) pour backend ET worker,
+        # persistant entre déploiements et sauvegardé par backup-fleet.sh
+        # (qui archive tous les volumes nommés du projet). Opt-in.
+        context["data_volume"] = bool(project.get("data_volume", False))
+
+        # Plafond mémoire du worker (2026-11-29) : un job gourmand ne doit
+        # jamais faire tuer le Postgres partagé ou un autre projet. Valeur
+        # Compose (`512m`, `1536m`, `2g`) ; tout autre format est refusé.
+        worker_memory = str(project.get("worker_memory", DEFAULT_WORKER_MEMORY)).strip().lower()
+        if not re.fullmatch(r"[1-9][0-9]*[mg]", worker_memory):
+            raise ValueError(
+                f"project.worker_memory invalide : {worker_memory!r} (ex. 1g, 1536m)"
+            )
+        context["worker_memory"] = worker_memory
 
         # db_name : identifiant PostgreSQL valide (pas de tiret).
         # secret_key / postgres_password : plus générés ici — ce sont de vraies

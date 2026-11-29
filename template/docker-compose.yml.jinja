@@ -126,8 +126,16 @@ services:
       # le proxy par llm-net, jamais par ce réseau (Chap 1).
       - shared-services-net
 {%- endif %}
-{%- if resolved_modules.module_fleet %}
+{%- if resolved_modules.module_fleet or data_volume %}
     volumes:
+{%- endif %}
+{%- if data_volume %}
+      # Fichiers du projet (uploads, médias…) : volume NOMMÉ, partagé avec le
+      # worker, persistant entre déploiements, sauvegardé chaque nuit par
+      # backup-fleet.sh (project.data_volume, demande wavora 2026-11-29).
+      - app_data:/data
+{%- endif %}
+{%- if resolved_modules.module_fleet %}
       # Le wizard de création (Chap 27) invoque `copier.run_copy` DANS ce
       # conteneur : sans accès filesystem réel aux chemins HÔTE que
       # GITSKY_GENERATOR_PATH/PROJECTS_DIR désignent, la génération ne peut
@@ -224,6 +232,16 @@ services:
     # un redeploy (déclenché à CHAQUE push, pas seulement ceux qui touchent
     # le worker : docker compose up -d --build reconstruit tous les services).
     stop_grace_period: 90s
+    # Plafond mémoire (project.worker_memory, défaut 1g, 2026-11-29) : la RAM
+    # du VPS est partagée par toute la flotte. memswap_limit = mem_limit : pas
+    # de swap pour ce conteneur — au-delà, seul le worker est tué (et relancé),
+    # jamais le Postgres partagé ni un autre projet.
+    mem_limit: {{ worker_memory }}
+    memswap_limit: {{ worker_memory }}
+{%- if data_volume %}
+    volumes:
+      - app_data:/data
+{%- endif %}
     # Le Dockerfile sonde localhost:8000/health (process gunicorn) — worker ne
     # sert aucun port HTTP, cette sonde échouerait toujours sans ce disable.
     healthcheck:
@@ -282,3 +300,6 @@ networks:
 
 volumes:
   db_data:
+{%- if data_volume %}
+  app_data:
+{%- endif %}

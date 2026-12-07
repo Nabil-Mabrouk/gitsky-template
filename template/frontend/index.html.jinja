@@ -1,9 +1,34 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{ site_lang }}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ project_name }}</title>
+    {#- SEO (Chap 10, audit du 2026-12-07) : ce que reçoivent les robots et les
+        aperçus de partage AVANT tout JavaScript. Valeurs tirées de
+        project.title / project.description / project.og_image ; le composant
+        SEO du châssis les reprend ensuite page par page. Pas de canonical
+        ici : elle dépend de la page (posée par le composant). #}
+    <title>{{ site_title | e }}</title>
+    <meta name="application-name" content="{{ site_name | e }}" />
+{%- if site_description %}
+    <meta name="description" content="{{ site_description | e }}" />
+{%- endif %}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="{{ site_name | e }}" />
+    <meta property="og:title" content="{{ site_title | e }}" />
+{%- if site_description %}
+    <meta property="og:description" content="{{ site_description | e }}" />
+{%- endif %}
+{%- if og_image %}
+    <meta property="og:image" content="{{ og_image | e }}" />
+    <meta name="twitter:card" content="summary_large_image" />
+{%- else %}
+    <meta name="twitter:card" content="summary" />
+{%- endif %}
+    <meta name="twitter:title" content="{{ site_title | e }}" />
+{%- if site_description %}
+    <meta name="twitter:description" content="{{ site_description | e }}" />
+{%- endif %}
   </head>
   <body>
     <div id="root"></div>

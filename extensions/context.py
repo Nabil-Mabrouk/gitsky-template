@@ -116,6 +116,32 @@ class ModuleResolver(ContextHook):
         )
         context["gunicorn_workers"] = project.get("workers", DEFAULT_WORKERS)
 
+        # SEO (Chap 10, audit du 2026-12-07) : identité du site dans le HTML de
+        # base (titre, description, image de partage). Sans `project.title`,
+        # le titre retombe sur le nom technique — ce qui rendait les projets
+        # invisibles (« 0-hl », « st-h2o » dans les résultats).
+        context["site_name"] = str(project.get("title") or project_name).strip()
+        context["site_title"] = context["site_name"]
+        if project.get("tagline"):
+            context["site_title"] = f"{context['site_name']} — {str(project['tagline']).strip()}"
+        context["site_description"] = str(project.get("description") or "").strip()
+        # Langue du site (<html lang>) : 0-hl est en anglais, le châssis
+        # déclarait « fr » pour tous — Google s'en sert pour choisir à qui
+        # proposer la page.
+        site_lang = str(project.get("lang") or "fr").strip()
+        if not re.fullmatch(r"[a-z]{2}(-[A-Z]{2})?", site_lang):
+            raise ValueError(f"project.lang invalide : {site_lang!r} (ex. fr, en, fr-FR)")
+        context["site_lang"] = site_lang
+        og_image = str(project.get("og_image") or "").strip()
+        if og_image and not re.fullmatch(r"(https://|/)\S+", og_image):
+            raise ValueError(
+                f"project.og_image invalide : {og_image!r} (URL https:// ou chemin /...)"
+            )
+        # Les aperçus de partage exigent une URL absolue.
+        if og_image.startswith("/"):
+            og_image = f"https://{context['project_domain']}{og_image}"
+        context["og_image"] = og_image
+
         # Stockage de fichiers (demande wavora C1, 2026-11-29) : volume nommé
         # `app_data` monté sur /data (GITSKY_DATA_DIR) pour backend ET worker,
         # persistant entre déploiements et sauvegardé par backup-fleet.sh

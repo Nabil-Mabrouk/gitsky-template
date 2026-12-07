@@ -114,6 +114,16 @@ services:
       - "traefik.http.routers.signuplimit-{{ project_name }}.priority=100"
       - "traefik.http.routers.signuplimit-{{ project_name }}.middlewares=signuplimit-{{ project_name }}"
       - "traefik.http.routers.signuplimit-{{ project_name }}.service=backend-{{ project_name }}"
+      # robots.txt et sitemap.xml sur le DOMAINE PUBLIC (audit SEO 2026-12-07).
+      # Le backend les génère, mais seul api.<domaine> l'atteignait : sur le
+      # domaine public, `serve` (SPA) renvoyait la page d'accueil en HTML, et
+      # aucun moteur ne trouvait le sitemap. Routeur sur l'hôte du FRONTEND,
+      # plus prioritaire que le routeur frontend, servi par le backend.
+      - "traefik.http.routers.seo-{{ project_name }}.rule=Host(`{{ project_domain }}`) && (Path(`/robots.txt`) || Path(`/sitemap.xml`))"
+      - "traefik.http.routers.seo-{{ project_name }}.entrypoints=websecure"
+      - "traefik.http.routers.seo-{{ project_name }}.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.seo-{{ project_name }}.priority=100"
+      - "traefik.http.routers.seo-{{ project_name }}.service=backend-{{ project_name }}"
     networks:
       - proxy-net
       - internal-net

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { domainRoutes } from "./domain/routes";
 import Landing from "./pages/Landing";
@@ -25,6 +25,7 @@ import AdminLayout from "./pages/admin/AdminLayout";
 import AcceptInvite from "./pages/AcceptInvite";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
+const DesignPreviewPage = lazy(() => import("./design/PreviewPage"));
 
 // La racine est TOUJOURS la landing (Chap 24, round layout) — plus de
 // dépendance aux modules actifs pour cette décision (l'ancien
@@ -99,6 +100,7 @@ function AppShell() {
 export default function App() {
   return (
     <Routes>
+      <Route path="/design-preview" element={<Suspense fallback={null}><DesignPreviewPage /></Suspense>} />
       <Route path="/" element={<Landing />} />
       <Route path="/*" element={<AppShell />} />
     </Routes>

@@ -18,7 +18,7 @@ createRoot(document.getElementById("root")!).render(
         <SeoDefaults />
         <App />
         {/* Mesure d'audience (Chap 13) : inerte tant que /health n'a pas de clé umami. */}
-        <UmamiTracker />
+        {window.location.pathname !== "/design-preview" && <UmamiTracker />}
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

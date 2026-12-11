@@ -19,6 +19,7 @@ oublié qu'on peut se permettre de contourner en développement.
 
 import hashlib
 import hmac
+import json
 import os
 import re
 from pathlib import Path
@@ -42,7 +43,8 @@ def is_valid_project_name(name: str) -> bool:
 
 
 def build_config(
-    name: str, modules: dict[str, bool] | None, domain: str = "", workers: int = 0
+    name: str, modules: dict[str, bool] | None, domain: str = "", workers: int = 0,
+    design: dict | None = None,
 ) -> dict:
     """Assemble le payload `data=` de copier.run_copy (Chap 17 §config.yaml)
     depuis les champs du wizard.
@@ -62,7 +64,80 @@ def build_config(
     catalog = {flag.removeprefix("module_") for flag in MODULE_FLAGS}
     resolved_modules = {k: bool(v) for k, v in (modules or {}).items() if k in catalog}
 
-    return {"project": project, "modules": resolved_modules}
+    config = {"project": project, "modules": resolved_modules}
+    if design is not None:
+        config.update(build_design(name, design))
+        project["description"] = design.get("description", "").strip()
+    return config
+
+
+def _design_root() -> Path:
+    return _template_path() / "template/frontend/src/design"
+
+
+def design_catalog() -> list[dict]:
+    """Le catalogue du générateur installé est l'autorité, pas une liste UI copiée."""
+    try:
+        entries = json.loads((_design_root() / "catalog.json").read_text("utf-8"))
+        return [{key: entry[key] for key in (
+            "id", "version", "name", "description", "effects", "default_effects", "thumbnail",
+            "name_en", "description_en", "customization",
+        ) if key in entry} for entry in entries]
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        raise GeneratorNotConfigured("Catalogue de styles indisponible sur le générateur installé") from exc
+
+
+def build_design(name: str, choice: dict) -> dict:
+    """Même assemblage sans effet de bord pour l'aperçu et la création réelle."""
+    root = _design_root()
+    entries = design_catalog()
+    selected = next((entry for entry in entries if entry["id"] == choice["style"]
+                     and entry["version"] == choice.get("version", 1)), None)
+    if not selected:
+        raise ValueError("Ce style ou cette version n’est pas disponible. Rechargez la galerie.")
+    effects = choice.get("effects", "essential")
+    if effects not in selected["effects"]:
+        raise ValueError("Ce style ne prend pas en charge les effets demandés.")
+    try:
+        full_catalog = json.loads((root / "catalog.json").read_text("utf-8"))
+        entry = next(e for e in full_catalog if e["id"] == selected["id"] and e["version"] == selected["version"])
+        path = (root / entry["starter"]).resolve()
+        if not path.is_relative_to(root.resolve()):
+            raise ValueError("Chemin de style hors catalogue")
+        starter = json.loads(path.read_text("utf-8"))
+    except (OSError, ValueError, KeyError, StopIteration) as exc:
+        raise GeneratorNotConfigured("Le contenu de départ de ce style est indisponible") from exc
+    brand = name.strip() or "mon-projet"
+    description = choice.get("description", "").strip() or "Une nouvelle idée prend forme. Découvrez son point de départ et les prochaines étapes."
+
+    def personalize(value):
+        if isinstance(value, str):
+            # Substitution unique : les éventuels marqueurs saisis par l'utilisateur
+            # restent du texte, sans interprétation récursive ni templating HTML.
+            return re.sub(r"__PROJECT_(NAME|DESCRIPTION)__", lambda m: brand if m[1] == "NAME" else description, value)
+        if isinstance(value, list):
+            return [personalize(item) for item in value]
+        if isinstance(value, dict):
+            return {key: personalize(item) for key, item in value.items()}
+        return value
+
+    data = personalize(starter)
+    appearance = choice.get("appearance")
+    if appearance:
+        allowed = {slot["key"] for slot in entry.get("customization", {}).get("colors", [])}
+        if any(key not in allowed or not re.fullmatch(r"#[0-9a-fA-F]{6}", value)
+               for key, value in appearance.get("colors", {}).items()):
+            raise ValueError("Couleur invalide : utilisez une couleur hexadécimale à six chiffres du style choisi.")
+        if any(appearance.get(key, "default") not in ("default", "sans", "serif", "humanist", "mono")
+               for key in ("heading_font", "body_font")):
+            raise ValueError("Police inconnue.")
+    result = {"design": {"style": selected["id"], "version": selected["version"],
+                         "effects": effects, "content": data.get("content", {}), "brief": data["brief"]}}
+    if appearance:
+        result["design"]["appearance"] = appearance
+    if "landing" in data:
+        result["landing"] = data["landing"]
+    return result
 
 
 def _template_path() -> Path:

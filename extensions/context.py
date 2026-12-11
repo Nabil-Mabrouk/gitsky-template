@@ -10,6 +10,8 @@ synchro générateur↔runtime est garantie par un test (test_generator_modules_
 """
 
 import re
+import json
+from pathlib import Path
 
 import yaml
 
@@ -200,3 +202,45 @@ class ModuleResolver(ContextHook):
             "blocks": landing.get("blocks", []),
             "hero_image": landing.get("hero_image", ""),
         }
+
+        # Le catalogue est partagé avec le frontend : une seule liste de styles.
+        design = _as_obj(context.get("design"), {}) or {}
+        catalog = json.loads((Path(__file__).resolve().parents[1] / "template/frontend/src/design/catalog.json").read_text("utf-8"))
+        style = design.get("style", "legacy")
+        version = design.get("version", 1)
+        if style != "legacy" and not any(s["id"] == style and s["version"] == version for s in catalog):
+            raise ValueError(f"Style ou version de design inconnu : {style}@{version}")
+        effects = design.get("effects", "essential")
+        if effects not in ("essential", "enhanced"):
+            raise ValueError("design.effects doit être essential ou enhanced")
+        content = design.get("content", {})
+        if style != "legacy":
+            for key in ("brand", "eyebrow", "headline", "accent", "description", "primary", "secondary", "chapters", "features", "faq", "closing", "footer", "scene_labels"):
+                if not content.get(key):
+                    raise ValueError(f"design.content.{key} est requis pour {style}")
+            for key in ("primary", "secondary"):
+                action = content[key]
+                if not action.get("label") or action.get("target") not in ("#workflow", "#architecture", "#start"):
+                    raise ValueError(f"design.content.{key} nécessite label et une ancre #workflow, #architecture ou #start")
+            for key, fields in (("chapters", ("title", "description", "label", "lines")), ("features", ("title", "description")), ("faq", ("question", "answer"))):
+                if not isinstance(content[key], list) or not all(isinstance(item, dict) and all(item.get(f) for f in fields) for item in content[key]):
+                    raise ValueError(f"design.content.{key} : éléments incomplets")
+            if len(content["scene_labels"]) != 3 or not all(isinstance(label, str) for label in content["scene_labels"]):
+                raise ValueError("design.content.scene_labels nécessite trois libellés")
+            if not all(content["closing"].get(k) for k in ("headline", "description")):
+                raise ValueError("design.content.closing nécessite headline et description")
+        context["design"] = {"style": style, "version": version, "effects": effects, "content": content,
+                             "brief": design.get("brief", "À compléter avec l’audience, la promesse et les preuves du projet.")}
+
+        appearance = design.get("appearance")
+        if appearance:
+            if not isinstance(appearance, dict) or set(appearance) - {"colors", "heading_font", "body_font"}:
+                raise ValueError("Personnalisation du design invalide")
+            selected = next(s for s in catalog if s["id"] == style and s["version"] == version)
+            allowed = {slot["key"] for slot in selected.get("customization", {}).get("colors", [])}
+            colors = appearance.get("colors", {})
+            if not isinstance(colors, dict) or any(key not in allowed or not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value) for key, value in colors.items()):
+                raise ValueError("Couleur de design invalide")
+            if any(appearance.get(key, "default") not in ("default", "sans", "serif", "humanist", "mono") for key in ("heading_font", "body_font")):
+                raise ValueError("Police de design inconnue")
+            context["design"]["appearance"] = appearance

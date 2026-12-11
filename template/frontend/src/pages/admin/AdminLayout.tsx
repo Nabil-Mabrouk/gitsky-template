@@ -73,9 +73,9 @@ export default function AdminLayout() {
   const visibleTabs = TABS.filter((tab) => modules?.[tab.moduleFlag]);
 
   return (
-    <div className="admin-shell flex">
-      <aside className="admin-sidebar w-60 shrink-0 p-4">
-        <nav className="grid gap-1">
+    <div className="admin-shell flex flex-col md:flex-row">
+      <aside className="admin-sidebar w-full md:w-60 shrink-0 p-4">
+        <nav className="flex flex-wrap md:grid gap-1">
           {visibleTabs.map((tab) => (
             <Link
               key={tab.key}
@@ -99,7 +99,7 @@ export default function AdminLayout() {
           )}
         </nav>
       </aside>
-      <main className="flex-1 p-6 md:p-8">
+      <main className="min-w-0 flex-1 p-4 md:p-8">
         <Outlet />
       </main>
     </div>

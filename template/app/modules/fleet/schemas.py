@@ -1,9 +1,9 @@
 """Schémas Pydantic du module fleet (Chap 5)."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ProjectRegister(BaseModel):
@@ -65,6 +65,27 @@ class GithubRepoResult(BaseModel):
     message: str = ""
 
 
+class DesignAppearance(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    colors: dict[Literal["background", "text", "accent", "muted", "surface", "secondary"], Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]] = Field(default_factory=dict)
+    heading_font: Literal["default", "sans", "serif", "humanist", "mono"] = "default"
+    body_font: Literal["default", "sans", "serif", "humanist", "mono"] = "default"
+
+
+class DesignChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    style: str = Field(min_length=1, max_length=80)
+    version: int = Field(default=1, ge=1)
+    effects: Literal["essential", "enhanced"] = "essential"
+    description: str = Field(default="", max_length=600)
+    appearance: DesignAppearance | None = None
+
+
+class DesignPreviewRequest(BaseModel):
+    name: str = Field(default="mon-projet", max_length=63)
+    design: DesignChoice
+
+
 class CreateProjectRequest(BaseModel):
     name: str
     # Clés courtes (sans `module_`), ex. {"admin": True} — miroir du bloc
@@ -76,6 +97,7 @@ class CreateProjectRequest(BaseModel):
     github_mode: Literal["create", "link", "skip"] = "skip"
     github_repo: str = ""  # requis si github_mode == "link"
     github_private: bool = True
+    design: DesignChoice | None = None
 
 
 class CreateProjectResult(BaseModel):

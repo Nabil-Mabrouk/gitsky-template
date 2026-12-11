@@ -25,6 +25,8 @@ dist/
 # donc un fichier littéral commité au même chemin entrerait en conflit avec
 # le rendu du .jinja dans tout projet généré).
 template/frontend/src/landing-manifest.json
+template/frontend/src/design/project.json
+template/frontend/src/theme.css
 
 # OS
 .DS_Store

@@ -4,6 +4,10 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CreateProject from "./CreateProject";
 
+// Ces cas isolent le parcours technique historique ; l'intégration complète
+// galerie/aperçu/création est exercée dans CreateProject.design.test.tsx.
+vi.mock("../../components/admin/StyleGallery", () => ({ default: () => null }));
+
 // Même mock passthrough que les autres tests admin.
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),

@@ -41,6 +41,7 @@ from app.modules.fleet.schemas import (
     ActivityEntry,
     CreateProjectRequest,
     CreateProjectResult,
+    DesignPreviewRequest,
     GithubCreateRepoRequest,
     GithubLinkRepoRequest,
     GithubRepoResult,
@@ -84,6 +85,24 @@ async def verify_fleet_service_token(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Token fleet invalide"
         )
+
+
+@router.get("/design-catalog")
+async def design_catalog(_admin: User = Depends(require_admin)) -> list[dict]:
+    try:
+        return generator_client.design_catalog()
+    except generator_client.GeneratorNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/design-preview")
+async def design_preview(payload: DesignPreviewRequest, _admin: User = Depends(require_admin)) -> dict:
+    try:
+        return generator_client.build_design(payload.name, payload.design.model_dump())
+    except generator_client.GeneratorNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post(
@@ -164,16 +183,19 @@ async def create_project(
             status_code=status.HTTP_409_CONFLICT, detail="Projet déjà enregistré"
         )
 
-    config = generator_client.build_config(
-        payload.name, payload.modules, payload.domain, payload.workers
-    )
     projects_dir = Path(os.environ.get("PROJECTS_DIR", "/opt/gitsky/projects"))
     try:
+        config = generator_client.build_config(
+            payload.name, payload.modules, payload.domain, payload.workers,
+            design=payload.design.model_dump() if payload.design is not None else None,
+        )
         project_dir = generator_client.generate_project(payload.name, config, projects_dir)
     except generator_client.GeneratorNotConfigured as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
         ) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
     settings = get_settings()
     # settings.fleet_subdomain_suffix, PAS publish.FLEET_SUBDOMAIN_SUFFIX : ce

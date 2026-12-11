@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { apiFetch } from "../../api";
+import StyleGallery from "../../components/admin/StyleGallery";
+import type { DesignChoice } from "../../design/galleryTypes";
 
 // Wizard de création (Chap 27, Phase E) : nom + modules + GitHub + domaine ->
 // POST /api/fleet/projects, qui génère le projet, l'enregistre, et (si
@@ -32,6 +34,7 @@ export default function CreateProject() {
   const [githubMode, setGithubMode] = useState<GithubMode>("skip");
   const [githubRepo, setGithubRepo] = useState("");
   const [githubPrivate, setGithubPrivate] = useState(true);
+  const [design, setDesign] = useState<DesignChoice>({ style: "legacy", version: 1, effects: "essential", description: "" });
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -63,14 +66,17 @@ export default function CreateProject() {
           github_mode: githubMode,
           github_repo: githubMode === "link" ? githubRepo : "",
           github_private: githubPrivate,
+          design,
         }),
       });
       if (r.ok) {
         setResult((await r.json()) as CreateProjectResult);
       } else {
         const body = await r.json().catch(() => null);
-        setError(body?.detail || t("fleet.create.genericError"));
+        setError(typeof body?.detail === "string" ? body.detail : t("fleet.create.genericError"));
       }
+    } catch {
+      setError(t("fleet.create.genericError"));
     } finally {
       setSubmitting(false);
     }
@@ -124,12 +130,14 @@ export default function CreateProject() {
   }
 
   return (
-    <div>
+    <div className="create-project">
       <Link to="/admin/fleet" className="mb-4 inline-block text-sm">
         {t("fleet.actions.back")}
       </Link>
       <h1 className="mb-4 text-2xl font-bold">{t("fleet.create.title")}</h1>
-      <form onSubmit={submit} className="grid max-w-lg gap-4">
+      <form onSubmit={submit} className="grid max-w-5xl gap-6">
+        <fieldset disabled={submitting} className="create-project-fields">
+        <p className="style-overline">01 / {t("fleet.design.project")}</p>
         <label className="grid gap-1 text-sm">
           {t("fleet.create.nameLabel")}
           <input
@@ -139,9 +147,13 @@ export default function CreateProject() {
             placeholder={t("fleet.create.namePlaceholder")}
             className="rounded border p-2"
             required
+            pattern="[a-z0-9](([a-z0-9]|-){0,61}[a-z0-9])?"
+            maxLength={63}
           />
         </label>
 
+        <StyleGallery name={name} choice={design} onChange={setDesign} disabled={submitting} />
+        <p className="style-overline">03 / {t("fleet.design.configuration")}</p>
         <fieldset className="grid gap-1 text-sm">
           <legend className="mb-1 font-medium">{t("fleet.create.modulesLabel")}</legend>
           {catalog.map((key) => (
@@ -226,6 +238,7 @@ export default function CreateProject() {
           {submitting ? t("fleet.create.submitting") : t("fleet.create.submit")}
         </button>
         {error && <p className="text-sm text-red-600">{error}</p>}
+        </fieldset>
       </form>
     </div>
   );

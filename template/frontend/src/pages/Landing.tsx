@@ -1,3 +1,6 @@
+import { appearanceProps } from "../design/appearance";
+import designProject from "../design/project.json";
+import type { DesignProject } from "../design/types";
 import { useEffect } from "react";
 import manifest from "../landing-manifest.json";
 import type { LandingManifest } from "../components/blocks/types";
@@ -10,6 +13,7 @@ import EmailCapture from "../components/blocks/EmailCapture";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 import "../landing.css";
+import DesignedLanding, { hasDesignedLanding } from "../design/DesignedLanding";
 
 const data = manifest as LandingManifest;
 
@@ -31,6 +35,10 @@ export function fontHrefForSkin(skin: string): string {
 }
 
 export default function Landing() {
+  return hasDesignedLanding ? <DesignedLanding /> : <LegacyLanding />;
+}
+
+function LegacyLanding() {
   useEffect(() => {
     const href = fontHrefForSkin(data.skin);
     const preconnect1 = document.createElement("link");
@@ -53,7 +61,7 @@ export default function Landing() {
   }, []);
 
   return (
-    <div className="landing" data-skin={data.skin}>
+    <div className="landing" data-skin={data.skin} {...appearanceProps(designProject as unknown as DesignProject)}>
       <Navbar />
       {data.blocks.map((block, i) => {
         switch (block.type) {

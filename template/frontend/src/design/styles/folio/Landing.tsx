@@ -1,5 +1,6 @@
 import { appearanceProps } from "../../appearance";
 import type { DesignProject } from "../../types";
+import AccountLinks from "../../AccountLinks";
 import "./folio.css";
 import "../../project.css";
 
@@ -7,7 +8,7 @@ export default function FolioLanding({ project }: { project: DesignProject }) {
   const c = project.content;
   return <div className="folio" {...appearanceProps(project)}>
     <a className="folio-skip" href="#main">Aller au contenu</a>
-    <header className="folio-nav"><a href="#main" className="folio-brand">{c.brand}<span aria-hidden="true">✳</span></a><span className="folio-edition">Une idée, un point de vue.</span><a href={c.primary.target}>Ouvrir le cahier ↗</a></header>
+    <header className="folio-nav"><a href="#main" className="folio-brand">{c.brand}<span aria-hidden="true">✳</span></a><span className="folio-edition">Une idée, un point de vue.</span><AccountLinks /><a href={c.primary.target}>Ouvrir le cahier ↗</a></header>
     <main id="main">
       {c.notice && <p className="folio-notice">{c.notice}</p>}
       <section className="folio-hero" aria-labelledby="folio-title">

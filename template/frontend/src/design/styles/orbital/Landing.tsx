@@ -2,6 +2,7 @@ import { appearanceProps } from "../../appearance";
 import { useState } from "react";
 import type { DesignProject } from "../../types";
 import OrbitalScene from "./OrbitalScene";
+import AccountLinks from "../../AccountLinks";
 import "./orbital.css";
 import "../../project.css";
 
@@ -29,6 +30,7 @@ export default function OrbitalLanding({ project }: { project: DesignProject }) 
     <header className="orb-nav orb-wrap">
       <a className="orb-brand" href="#" aria-label={`${c.brand}, accueil`}><span className="orb-mark" aria-hidden="true">✳</span>{c.brand}</a>
       <nav aria-label="Navigation principale"><a href="#workflow">Comment ça marche</a><a href="#architecture">Le socle</a><a className="orb-nav-cta" href={c.primary.target}>{c.primary.label}<Arrow diagonal /></a></nav>
+      <AccountLinks />
     </header>
     <main id="main">
       {c.notice && <p className="orb-notice orb-wrap">{c.notice}</p>}

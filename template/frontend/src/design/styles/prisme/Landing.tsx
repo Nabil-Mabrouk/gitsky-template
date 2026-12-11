@@ -1,5 +1,6 @@
 import { appearanceProps } from "../../appearance";
 import type { DesignProject } from "../../types";
+import AccountLinks from "../../AccountLinks";
 import PrismScene from "./PrismScene";
 import "./prisme.css";
 import "../../project.css";
@@ -7,7 +8,7 @@ import "../../project.css";
 export default function PrismeLanding({ project }: { project: DesignProject }) {
   const c = project.content;
   return <div className="prisme" {...appearanceProps(project)}><a className="prism-skip" href="#main">Aller au contenu</a>
-    <header className="prism-nav prism-wrap"><a className="prism-brand" href="#main"><span aria-hidden="true">◈</span>{c.brand}</a><nav aria-label="Navigation principale"><a href="#architecture">Les principes</a><a href={c.primary.target}>{c.primary.label} ↗</a></nav></header>
+    <header className="prism-nav prism-wrap"><a className="prism-brand" href="#main"><span aria-hidden="true">◈</span>{c.brand}</a><nav aria-label="Navigation principale"><a href="#architecture">Les principes</a><a href={c.primary.target}>{c.primary.label} ↗</a></nav><AccountLinks /></header>
     <main id="main">
       {c.notice && <p className="prism-notice prism-wrap">{c.notice}</p>}
       <section className="prism-hero" aria-labelledby="prism-title"><div className="prism-hero-copy prism-wrap"><p className="prism-kicker"><span/>{c.eyebrow}</p><h1 id="prism-title">{c.headline}<em>{c.accent}</em></h1><p className="prism-intro">{c.description}</p><div className="prism-actions"><a className="prism-button" href={c.primary.target}>{c.primary.label} ↗</a><a href={c.secondary.target}>{c.secondary.label} ↓</a></div></div><PrismScene colors={project.appearance?.colors} effects={project.effects}/><div className="prism-caption prism-wrap">{c.scene_labels.map((label,i)=><span key={label}><b>0{i+1}</b>{label}</span>)}</div></section>

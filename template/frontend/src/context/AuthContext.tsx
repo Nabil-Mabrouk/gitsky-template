@@ -90,3 +90,10 @@ export function useAuth(): AuthState {
   if (!ctx) throw new Error("useAuth doit être utilisé dans AuthProvider");
   return ctx;
 }
+
+// Variante sans exception, pour les composants aussi rendus hors de
+// l'application (tests des styles de landing) : null sans AuthProvider.
+// eslint-disable-next-line react-refresh/only-export-components
+export function useOptionalAuth(): AuthState | null {
+  return useContext(AuthContext);
+}
